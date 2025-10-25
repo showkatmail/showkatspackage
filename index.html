@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Tool Web App</title>
+    <style>
+        /* Global Styles */
+        :root {
+            --primary: #6366f1;
+            --secondary: #818cf8;
+            --accent: #4f46e5;
+            --background: #f8fafc;
+            --card: #ffffff;
+            --bg-main: #f4f6fb;
+            --bg-editor: #fff;
+            --color-text: #333;
+            --header-gradient: linear-gradient(90deg, #4a90e2, #6c5ce7);
+            --tab-active: #4a90e2;
+            --tab-bg: #eaeef7;
+            --tab-hover: #d7dcf0;
+            --notepad-color: #4a90e2;
+            --merger-color: #9c27b0;
+            --thumbnail-color: #2e7d32;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: var(--background);
+            color: var(--color-text);
+        }
+        
+        /* Main Navigation Tabs */
+        .main-nav {
+            background: var(--header-gradient);
+            padding: 0;
+            display: flex;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .main-tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 16px;
+            font-weight: 500;
+            transition: background 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .main-tab:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .main-tab.active {
+            background: rgba(255,255,255,0.2);
+            border-bottom: 3px solid white;
+        }
+        
+        /* Individual tab colors */
+        .main-tab:nth-child(1) {
+            background: linear-gradient(90deg, var(--notepad-color), #5a9fd4);
+        }
+        
+        .main-tab:nth-child(1):hover {
+            background: linear-gradient(90deg, #5a9fd4, #6bb6ff);
+        }
+        
+        .main-tab:nth-child(1).active {
+            background: linear-gradient(90deg, #3a7bc8, #4a90e2);
+        }
+        
+        .main-tab:nth-child(2) {
+            background: linear-gradient(90deg, var(--merger-color), #ab47bc);
+        }
+        
+        .main-tab:nth-child(2):hover {
+            background: linear-gradient(90deg, #ab47bc, #ba68c8);
+        }
+        
+        .main-tab:nth-child(2).active {
+            background: linear-gradient(90deg, #8e24aa, #9c27b0);
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 20px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Notepad Styles */
+        .theme-dark {
+            --bg-main: #222931;
+            --bg-editor: #1b232b;
+            --color-text: #eaeaea;
+            --header-gradient: linear-gradient(90deg, #232526, #414345);
+            --tab-active: #414345;
+            --tab-bg: #1b232b;
+            --tab-hover: #232526;
+        }
+        .theme-colorful {
+            --bg-main: #f0f8ff;
+            --bg-editor: #fff8e1;
+            --color-text: #0b3954;
+            --header-gradient: linear-gradient(90deg, #ff6e7f, #bfe9ff);
+            --tab-active: #ff6e7f;
+            --tab-bg: #bfe9ff;
+            --tab-hover: #ffe6f7';
+        }
+        
+        .notepad-container {
+            background: var(--bg-main);
+            min-height: calc(100vh - 60px);
+        }
+        
+        .notepad-header {
+            background: linear-gradient(90deg, var(--notepad-color), #5a9fd4);
+            color: white;
+            padding: 14px 24px;
+            font-size: 22px;
+            font-weight: bold;
+        }
+        
+        .notepad-top-panel {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 24px 2px 24px;
+            background: var(--bg-editor);
+            border-bottom: 2px solid #e0e0e0;
+        }
+        
+        .notepad-tabs { display: contents; }
+        .notepad-tab {
+            display: inline-block;
+            padding: 8px 16px;
+            cursor: pointer;
+            background: var(--tab-bg);
+            border-radius: 4px;
+            margin-right: 6px;
+            color: var(--color-text);
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        .notepad-tab:hover { background: var(--tab-hover);}
+        .notepad-tab.active {
+            background: var(--tab-active);
+            color: white;
+        }
+        
+        .note-tab {
+            display: inline-block;
+            background: var(--tab-bg);
+            border-radius: 4px;
+            margin-right: 4px;
+            padding: 4px 10px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .note-tab.active { background: var(--tab-active); color: #fff; }
+        .note-tab:hover { background: var(--tab-hover);}
+        
+        .close-btn {
+            margin-left: 7px;
+            font-size: 14px;
+            background: none;
+            border: none;
+            color: red;
+            font-weight: bold;
+            cursor: pointer;
+            vertical-align: middle;
+        }
+        
+        .format-toolbar button {
+            background: var(--tab-bg);
+            border: none;
+            border-radius: 4px;
+            margin-right: 6px;
+            padding: 6px 10px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.2s;
+        }
+        .format-toolbar button:hover {
+            background: var(--tab-hover);
+        }
+        
+        .search-bar input {
+            padding: 6px 9px;
+            border-radius: 4px;
+            border: 1px solid #bdcbe6;
+            width: 160px;
+        }
+        
+        .theme-switcher select {
+            font-size: 15px;
+            padding: 5px 14px;
+            border-radius: 4px;
+            border: 1px solid #4a90e2;
+            background: var(--tab-bg);
+        }
+        
+        .editor, .file-editor {
+            width: 98%;
+            height: 62vh;
+            font-size: 16px;
+            padding: 14px;
+            box-sizing: border-box;
+            border: 1px solid #4a90e2;
+            border-radius: 6px;
+            background: var(--bg-editor);
+            color: var(--color-text);
+            margin: 20px auto 6px auto;
+            overflow-y: auto;
+            transition: background 0.2s, color 0.2s;
+        }
+        
+        .status { font-size: 13px; color: #666; margin-top: 8px; margin-left:24px;}
+        .notepad-button {
+            margin: 0 6px 0 0;
+            padding: 8px 18px;
+            font-size: 14px;
+            background: var(--tab-active);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .notepad-button:hover { background: #3576c8; }
+        .notepad-button.secondary { background: #6c5ce7;}
+        .notepad-button.secondary:hover { background: #5844d8;}
+        
+        .fileName { font-size: 14px; margin-left: 10px; color: var(--tab-active); font-style: italic;}
+        .search-highlight { background: yellow; }
+        .version-box {
+            background: var(--bg-editor);
+            border: 1px solid #4a90e2;
+            border-radius: 8px;
+            max-height: 160px;
+            overflow-y: auto;
+            padding: 10px;
+            margin: 0 auto 10px 24px;
+            width: 93%;
+        }
+        
+        /* Image Tools Styles */
+        .tools-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+        
+        .section-title {
+            color: var(--merger-color);
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--merger-color), #ba68c8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-top: 1.5rem;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #64748b;
+            margin-bottom: 1.5rem;
+        }
+        
+        .merger-container {
+            background: var(--card);
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .upload-container {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .drop-area-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .drop-area {
+            position: relative;
+            width: 200px;
+            height: 150px;
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-color: #f9f9f9;
+        }
+        
+        .drop-area:hover, .drop-area.drag-over {
+            border-color: var(--primary);
+            background-color: rgba(99, 102, 241, 0.05);
+        }
+        
+        .drop-area img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 4px;
+        }
+        
+        .drop-area .placeholder {
+            text-align: center;
+            color: #666;
+            padding: 10px;
+        }
+        
+        .drop-area .placeholder i {
+            font-size: 24px;
+            margin-bottom: 5px;
+            color: var(--primary);
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .file-input-wrapper .merger-button {
+            padding: 0.5rem 1rem;
+            background: var(--primary);
+            color: white;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+        
+        .file-input-wrapper:hover .merger-button {
+            background: var(--accent);
+        }
+        
+        .merger-controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .merger-controls select {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            border: 1px solid #e2e8f0;
+            background: white;
+            font-size: 1rem;
+            cursor: pointer;
+            outline: none;
+        }
+        
+        .merger-controls select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+        
+        .action-buttons button {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            border: none;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        #mergeButton {
+            background: var(--primary);
+            color: white;
+        }
+        
+        #mergeButton:hover {
+            background: var(--accent);
+        }
+        
+        #clearButton {
+            background: #ef4444;
+            color: white;
+        }
+        
+        #clearButton:hover {
+            background: #dc2626;
+        }
+        
+        .merger-canvas {
+            max-width: 100%;
+            margin: 1.5rem auto;
+            display: block;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        #downloadLink {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            background: var(--secondary);
+            color: white;
+            text-decoration: none;
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        #downloadLink:hover {
+            background: var(--accent);
+        }
+        
+        .preview-container {
+            display: flex;
+            justify-content: center;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        /* Thumbnail Styles */
+        .thumbnail-container {
+            background: var(--card);
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+        }
+        
+        .thumbnail-controls {
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .thumbnail-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        
+        .thumb {
+            width: 22vw;
+            height: 22vw;
+            object-fit: cover;
+            cursor: pointer;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            position: relative;
+            transition: transform 0.2s, box-shadow 0.2s;
+            -webkit-user-drag: element;
+            -khtml-user-drag: element;
+            -moz-user-drag: element;
+            -o-user-drag: element;
+            user-drag: element;
+        }
+        
+        .thumb:hover {
+            transform: scale(1.03);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .thumb.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+        
+        .popup {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #222;
+            color: #fff;
+            padding: 8px 24px;
+            border-radius: 6px;
+            opacity: 0.95;
+            z-index: 1000;
+            font-size: 1.1em;
+            pointer-events: none;
+            transition: opacity 0.4s;
+        }
+        
+        .date-info {
+            margin-left: 10px;
+            font-size: 0.9em;
+            color: #666;
+            flex-basis: 100%;
+        }
+        
+        .folder-info {
+            margin-left: 10px;
+            font-size: 0.9em;
+            color: #2196F3;
+            font-weight: bold;
+        }
+        
+        .thumbnail-button {
+            padding: 8px 16px;
+            background-color: var(--thumbnail-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .thumbnail-button:hover {
+            background-color: #388e3c;
+        }
+        
+        .thumbnail-button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        #clearFilter {
+            background-color: #f44336;
+        }
+        
+        #clearFilter:hover {
+            background-color: #d32f2f;
+        }
+        
+        #refreshBtn {
+            background-color: #2196F3;
+        }
+        
+        #refreshBtn:hover {
+            background-color: #0b7dda;
+        }
+        
+        .refresh-hint {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(33, 150, 243, 0.9);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            z-index: 1001;
+            display: none;
+        }
+        
+        .refresh-hint.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- Main Navigation Tabs -->
+    <div class="main-nav">
+        <button class="main-tab active" onclick="switchMainTab('notepad')">HTML Notepad</button>
+        <button class="main-tab" onclick="switchMainTab('tools')">Image Tools</button>
+    </div>
+
+    <!-- Tab 1: HTML Notepad -->
+    <div id="notepad" class="tab-content active">
+        <div class="notepad-container">
+            <div class="notepad-header">HTML Web Notepad (Made by SHOWKAT HUSSAIN 9796700750)</div>
+            
+            <!-- Top control panel with everything! -->
+            <div class="notepad-top-panel">
+                <div class="notepad-tabs">
+                    <div class="notepad-tab active" id="tab-main" onclick="showTab('main')">Notes</div>
+                    <div class="notepad-tab" id="tab-opened" onclick="showTab('opened')">Opened File</div>
+                </div>
+                <div id="noteList"></div>
+                <button class="notepad-button" onclick="newNote()">New Note</button>
+                <div class="format-toolbar">
+                    <button onclick="format('bold')" title="Bold"><b>B</b></button>
+                    <button onclick="format('italic')" title="Italic"><i>I</i></button>
+                    <button onclick="format('underline')" title="Underline"><u>U</u></button>
+                    <button onclick="format('insertOrderedList')" title="Numbered List">OL</button>
+                    <button onclick="format('insertUnorderedList')" title="Bullet List">UL</button>
+                </div>
+                <div class="search-bar">
+                    <input type="text" id="searchBox" placeholder="Find in note..." oninput="searchNotes()"/>
+                    <button class="notepad-button secondary" onclick="clearSearch()" style="padding:6px 8px;">Clear</button>
+                </div>
+                <div class="theme-switcher">
+                    <select id="themeSelect" onchange="switchTheme(this.value)">
+                        <option value="">Light</option>
+                        <option value="theme-dark">Dark</option>
+                        <option value="theme-colorful">Colorful</option>
+                    </select>
+                </div>
+                <button class="notepad-button secondary" onclick="openFile()">Open File</button>
+                <input type="file" id="fileInput" accept=".txt,.md,.html" style="display:none" />
+                <span id="fileName" class="fileName"></span>
+                <button class="notepad-button" onclick="saveVersion()">Save Version</button>
+                <button class="notepad-button secondary" onclick="showVersions()">Show Versions</button>
+                <button class="notepad-button" onclick="clearNotepad()">Clear</button>
+                <button class="notepad-button" onclick="exportNotepad()">Export</button>
+            </div>
+            
+            <!-- Main Notepad Tab (Rich Text Editor) -->
+            <div id="mainTab" style="display:block;">
+                <div id="editor" class="editor" contenteditable="true" spellcheck="true"></div>
+                <div class="status" id="status">Autosave is active.</div>
+                <div class="version-box" id="versionList" style="display:none;"></div>
+            </div>
+            
+            <!-- Opened File Tab -->
+            <div id="openedFileTab" style="display:none;">
+                <div id="fileEditor" class="file-editor" contenteditable="true" spellcheck="true"></div>
+                <div class="status" id="openedStatus"></div>
+                <button class="notepad-button" onclick="clearOpenedFile()">Clear</button>
+                <button class="notepad-button" onclick="exportOpenedFile()">Export</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab 2: Image Tools -->
+    <div id="tools" class="tab-content">
+        <div class="tools-container">
+            <!-- Image Merger Section -->
+            <div class="merger-container">
+                <h2 class="section-title">Image Merger</h2>
+                <p class="subtitle">Create beautiful image combinations with just a few clicks</p>
+                
+                <div class="upload-container">
+                    <div class="drop-area-wrapper">
+                        <div class="drop-area" id="dropArea1">
+                            <div class="placeholder" id="placeholder1">
+                                <i>📁</i>
+                                <p>Drop First Image Here</p>
+                            </div>
+                            <div class="file-input-wrapper">
+                                <input type="file" id="image1" accept="image/*">
+                                <div class="merger-button">Choose First Image</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="drop-area-wrapper">
+                        <div class="drop-area" id="dropArea2">
+                            <div class="placeholder" id="placeholder2">
+                                <i>📁</i>
+                                <p>Drop Second Image Here</p>
+                            </div>
+                            <div class="file-input-wrapper">
+                                <input type="file" id="image2" accept="image/*">
+                                <div class="merger-button">Choose Second Image</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="merger-controls">
+                    <label for="mergeDirection">Merge Direction:</label>
+                    <select id="mergeDirection">
+                        <option value="vertical">Vertical</option>
+                        <option value="horizontal">Horizontal</option>
+                    </select>
+                </div>
+
+                <div class="action-buttons">
+                    <button id="mergeButton">Merge Images</button>
+                    <button id="clearButton">Clear</button>
+                </div>
+
+                <div class="preview-container">
+                    <canvas id="canvas" class="merger-canvas" style="display: none;"></canvas>
+                    <a id="downloadLink" style="display: none;">Download Merged Image</a>
+                </div>
+            </div>
+            
+            <!-- Image Thumbnail Section -->
+            <div class="thumbnail-container">
+                <h2 class="section-title">Image Thumbnail</h2>
+                <p class="subtitle">Browse and manage your image collection</p>
+                
+                <div class="thumbnail-controls">
+                    <input type="file" id="folderInput" webkitdirectory multiple style="display:none;">
+                    <button id="selectFolderBtn" class="thumbnail-button">Select Folder</button>
+                    <input type="date" id="dateFilter">
+                    <button id="applyFilter" class="thumbnail-button">Apply Date Filter</button>
+                    <button id="clearFilter" class="thumbnail-button">Clear Filter</button>
+                    <button id="refreshBtn" class="thumbnail-button" disabled>Refresh</button>
+                    <span class="date-info" id="dateInfo"></span>
+                    <span class="folder-info" id="folderInfo"></span>
+                </div>
+                <div class="thumbnail-grid" id="imageGrid"></div>
+                <div class="refresh-hint" id="refreshHint">
+                    <p>Please select the same folder again to refresh</p>
+                    <p>Folder: <span id="hintFolderName"></span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Main Tab Switching
+        function switchMainTab(tabName) {
+            // Hide all tab contents
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabContents.forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            const tabs = document.querySelectorAll('.main-tab');
+            tabs.forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+
+        // Notepad JavaScript
+        // Theme switching
+        function switchTheme(theme) {
+            document.querySelector('.notepad-container').className = theme ? 'notepad-container ' + theme : 'notepad-container';
+            localStorage.setItem('notepad-theme', theme);
+        }
+        const themeSaved = localStorage.getItem('notepad-theme');
+        if (themeSaved) {
+            switchTheme(themeSaved);
+            document.getElementById('themeSelect').value = themeSaved;
+        }
+
+        // -------- Note Tabs / Multiple Notes --------
+        let notes = JSON.parse(localStorage.getItem('multi-notes') || '[]');
+        let currentNote = 0;
+
+        function renderNoteTabs() {
+            let out = '';
+            notes.forEach((note, idx) => {
+                out += `<span class="note-tab ${idx === currentNote ? 'active' : ''}" onclick="switchNote(${idx})">
+                    ${note.title || ('Note ' + (idx+1))}
+                    ${notes.length > 1 ? `<button class="close-btn" onclick="closeNote(event, ${idx})" title="Close">&times;</button>` : ''}
+                </span>`;
+            });
+            document.getElementById('noteList').innerHTML = out;
+        }
+
+        function switchNote(idx) {
+            saveCurrentNote();
+            currentNote = idx;
+            loadCurrentNote();
+            renderNoteTabs();
+        }
+        function newNote() {
+            saveCurrentNote();
+            notes.push({title: 'Note ' + (notes.length+1), content: ''});
+            currentNote = notes.length - 1;
+            saveNotes();
+            loadCurrentNote();
+            renderNoteTabs();
+        }
+        function saveCurrentNote() {
+            notes[currentNote] = {
+                title: notes[currentNote]?.title || `Note ${currentNote+1}`,
+                content: document.getElementById('editor').innerHTML
+            };
+            saveNotes();
+        }
+        function loadCurrentNote() {
+            let editor = document.getElementById('editor');
+            if(notes[currentNote]) editor.innerHTML = notes[currentNote].content || '';
+        }
+        function saveNotes() {
+            localStorage.setItem('multi-notes', JSON.stringify(notes));
+        }
+        if(notes.length === 0) notes = [{title:"Note 1",content:""}];
+        loadCurrentNote();
+        renderNoteTabs();
+
+        function closeNote(e, idx) {
+            e.stopPropagation(); // Don't switch note on close
+            if (notes.length <= 1) return; // Keep at least one note
+            notes.splice(idx, 1);
+            if (currentNote >= notes.length) currentNote = notes.length - 1;
+            saveNotes();
+            loadCurrentNote();
+            renderNoteTabs();
+        }
+
+        // -------- Tab Control --------
+        function showTab(tab) {
+            document.getElementById('mainTab').style.display = (tab === 'main') ? "block" : "none";
+            document.getElementById('openedFileTab').style.display = (tab === 'opened') ? "block" : "none";
+            document.getElementById('tab-main').classList.toggle('active', tab === 'main');
+            document.getElementById('tab-opened').classList.toggle('active', tab === 'opened');
+        }
+
+        // -------- Autosave --------
+        setInterval(function() {
+            if(document.activeElement === document.getElementById('editor')) {
+                saveCurrentNote();
+                document.getElementById('status').textContent = "Last autosave: " + new Date().toLocaleTimeString();
+            }
+        }, 1000);
+
+        // -------- Formatting --------
+        function format(cmd) {
+            document.execCommand(cmd, false, null);
+        }
+
+        // -------- Search/Find --------
+        function searchNotes() {
+            let editor = document.getElementById('editor');
+            let text = editor.innerHTML.replace(/<mark class="search-highlight">|<\/mark>/g, "");
+            let term = document.getElementById('searchBox').value;
+            if (!term) {
+                editor.innerHTML = text;
+                return;
+            }
+            let regex = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), "gi");
+            editor.innerHTML = text.replace(regex, match => `<mark class="search-highlight">${match}</mark>`);
+        }
+        function clearSearch() {
+            document.getElementById('searchBox').value = '';
+            searchNotes();
+        }
+
+        // -------- Version History --------
+        function saveVersion() {
+            let versions = JSON.parse(localStorage.getItem('notepad-versions') || '[]');
+            versions.push({
+                timestamp: new Date().toLocaleString(),
+                content: document.getElementById('editor').innerHTML,
+                note: notes[currentNote]?.title || "Note"
+            });
+            localStorage.setItem('notepad-versions', JSON.stringify(versions));
+            alert('Version saved!');
+        }
+        function showVersions() {
+            let versions = JSON.parse(localStorage.getItem('notepad-versions') || '[]');
+            let versionList = document.getElementById('versionList');
+            if(versions.length === 0) {
+                versionList.innerHTML = 'No versions saved yet.';
+            } else {
+                versionList.innerHTML = versions.map((v, i) => `<div><b>${v.note}</b> @ ${v.timestamp} 
+                <button onclick="restoreVersion(${i})">Restore</button></div>`).join('');
+            }
+            versionList.style.display = 'block';
+        }
+        function restoreVersion(idx) {
+            let versions = JSON.parse(localStorage.getItem('notepad-versions') || '[]');
+            document.getElementById('editor').innerHTML = versions[idx].content;
+            document.getElementById('versionList').style.display = 'none';
+        }
+
+        // -------- Keyboard Shortcuts --------
+        document.addEventListener('keydown', function(e) {
+            if(e.ctrlKey && e.key === 's') { // CTRL+S for save version
+                saveVersion();
+                e.preventDefault();
+            }
+            if(e.ctrlKey && e.key === 'f') { // CTRL+F for search
+                document.getElementById('searchBox').focus();
+                e.preventDefault();
+            }
+            if(e.ctrlKey && e.key === 'n') { // CTRL+N for new note
+                newNote();
+                e.preventDefault();
+            }
+        });
+
+        // -------- Drag & Drop File Support --------
+        let editor = document.getElementById('editor');
+        editor.addEventListener('dragover', function(e) {e.preventDefault();});
+        editor.addEventListener('drop', function(e){
+            e.preventDefault();
+            let file = e.dataTransfer.files[0];
+            if(!file) return;
+            let reader = new FileReader();
+            reader.onload = function(evt) {
+                editor.innerText = evt.target.result;
+                saveCurrentNote();
+            };
+            reader.readAsText(file);
+        });
+
+        function clearNotepad() {
+            document.getElementById('editor').innerHTML = '';
+            saveCurrentNote();
+            document.getElementById('status').textContent = "Cleared.";
+        }
+        function exportNotepad() {
+            var blob = new Blob([document.getElementById('editor').innerHTML], { type: "text/html" });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = (notes[currentNote]?.title || 'note') + ".html";
+            a.click();
+            URL.revokeObjectURL(url);
+            document.getElementById('status').textContent = "Exported at " + new Date().toLocaleTimeString();
+        }
+
+        // -------- Opened File Utility --------
+        let fileEditor = document.getElementById('fileEditor');
+        function openFile() {
+            document.getElementById('fileInput').value = ""; // Reset input
+            document.getElementById('fileInput').click();
+        }
+        document.getElementById('fileInput').addEventListener('change', function(event) {
+            var file = event.target.files[0];
+            if (file) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    if(file.name.endsWith('.html')) {
+                        fileEditor.innerHTML = e.target.result;
+                    } else {
+                        fileEditor.innerText = e.target.result;
+                    }
+                    document.getElementById('fileName').textContent = file.name ? 'Opened: ' + file.name : '';
+                    showTab('opened');
+                    document.getElementById('openedStatus').textContent = "File loaded at " + new Date().toLocaleTimeString();
+                };
+                reader.readAsText(file);
+            }
+        });
+        function clearOpenedFile() {
+            fileEditor.innerHTML = '';
+            document.getElementById('fileName').textContent = '';
+            document.getElementById('openedStatus').textContent = "Opened file cleared.";
+        }
+        function exportOpenedFile() {
+            var blob = new Blob([fileEditor.innerHTML], { type: "text/html" });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url;
+            var fname = document.getElementById('fileName').textContent.replace(/^Opened:\s*/, '') || "opened.html";
+            a.download = fname;
+            a.click();
+            URL.revokeObjectURL(url);
+            document.getElementById('openedStatus').textContent = "Exported at " + new Date().toLocaleTimeString();
+        }
+
+        // Image Tools JavaScript
+        const image1Input = document.getElementById('image1');
+        const image2Input = document.getElementById('image2');
+        const mergeButton = document.getElementById('mergeButton');
+        const clearButton = document.getElementById('clearButton');
+        const mergeDirection = document.getElementById('mergeDirection');
+        const canvas = document.getElementById('canvas');
+        const downloadLink = document.getElementById('downloadLink');
+        const dropArea1 = document.getElementById('dropArea1');
+        const dropArea2 = document.getElementById('dropArea2');
+        const placeholder1 = document.getElementById('placeholder1');
+        const placeholder2 = document.getElementById('placeholder2');
+
+        let image1 = null, image2 = null;
+
+        function loadImage(file, dropArea, placeholder) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    // Clear previous content
+                    while (dropArea.firstChild) {
+                        dropArea.removeChild(dropArea.firstChild);
+                    }
+                    
+                    // Add the image to the drop area
+                    const imgElement = document.createElement('img');
+                    imgElement.src = URL.createObjectURL(file);
+                    dropArea.appendChild(imgElement);
+                    
+                    // Add the file input wrapper back
+                    const fileInputWrapper = document.createElement('div');
+                    fileInputWrapper.className = 'file-input-wrapper';
+                    
+                    const input = document.createElement('input');
+                    input.type = 'file';
+                    input.accept = 'image/*';
+                    if (dropArea === dropArea1) {
+                        input.id = 'image1';
+                        input.addEventListener('change', async () => {
+                            if (input.files.length > 0) {
+                                image1 = await loadImage(input.files[0], dropArea1, placeholder1);
+                            }
+                        });
+                    } else {
+                        input.id = 'image2';
+                        input.addEventListener('change', async () => {
+                            if (input.files.length > 0) {
+                                image2 = await loadImage(input.files[0], dropArea2, placeholder2);
+                            }
+                        });
+                    }
+                    
+                    const button = document.createElement('div');
+                    button.className = 'merger-button';
+                    button.textContent = dropArea === dropArea1 ? 'Choose First Image' : 'Choose Second Image';
+                    
+                    fileInputWrapper.appendChild(input);
+                    fileInputWrapper.appendChild(button);
+                    dropArea.appendChild(fileInputWrapper);
+                    
+                    resolve(img);
+                };
+                img.onerror = () => reject(new Error("Failed to load image."));
+                img.src = URL.createObjectURL(file);
+            });
+        }
+
+        image1Input.addEventListener('change', async () => {
+            if (image1Input.files.length > 0) {
+                image1 = await loadImage(image1Input.files[0], dropArea1, placeholder1);
+            }
+        });
+
+        image2Input.addEventListener('change', async () => {
+            if (image2Input.files.length > 0) {
+                image2 = await loadImage(image2Input.files[0], dropArea2, placeholder2);
+            }
+        });
+
+        // Drag and drop functionality
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea1.addEventListener(eventName, preventDefaults, false);
+            dropArea2.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea1.addEventListener(eventName, highlight, false);
+            dropArea2.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea1.addEventListener(eventName, unhighlight, false);
+            dropArea2.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight(e) {
+            this.classList.add('drag-over');
+        }
+
+        function unhighlight(e) {
+            this.classList.remove('drag-over');
+        }
+
+        dropArea1.addEventListener('drop', handleDrop1, false);
+        dropArea2.addEventListener('drop', handleDrop2, false);
+
+        async function handleDrop1(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            
+            if (files.length > 0) {
+                image1 = await loadImage(files[0], dropArea1, placeholder1);
+            }
+        }
+
+        async function handleDrop2(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            
+            if (files.length > 0) {
+                image2 = await loadImage(files[0], dropArea2, placeholder2);
+            }
+        }
+
+        mergeButton.addEventListener('click', () => {
+            if (!image1 || !image2) {
+                alert("Please upload both images.");
+                return;
+            }
+
+            const targetWidth = 600;
+            const image1Height = (image1.height / image1.width) * targetWidth;
+            const image2Height = (image2.height / image2.width) * targetWidth;
+
+            if (mergeDirection.value === "vertical") {
+                canvas.width = targetWidth;
+                canvas.height = image1Height + image2Height;
+            } else {
+                canvas.width = targetWidth * 2;
+                canvas.height = Math.max(image1Height, image2Height);
+            }
+
+            const ctx = canvas.getContext('2d');
+
+            if (mergeDirection.value === "vertical") {
+                ctx.drawImage(image1, 0, 0, targetWidth, image1Height);
+                ctx.drawImage(image2, 0, image1Height, targetWidth, image2Height);
+            } else {
+                ctx.drawImage(image1, 0, 0, targetWidth, image1Height);
+                ctx.drawImage(image2, targetWidth, 0, targetWidth, image2Height);
+            }
+
+            canvas.style.display = 'block';
+            const mergedImageURL = canvas.toDataURL('image/jpeg', 0.8);
+            downloadLink.href = mergedImageURL;
+            downloadLink.download = 'merged-image.jpg';
+            downloadLink.textContent = 'Download Merged Image';
+            downloadLink.style.display = 'inline-block';
+        });
+
+        clearButton.addEventListener('click', () => {
+            // Reset image variables
+            image1 = null;
+            image2 = null;
+            
+            // Clear drop areas and restore placeholders
+            while (dropArea1.firstChild) {
+                dropArea1.removeChild(dropArea1.firstChild);
+            }
+            dropArea1.appendChild(placeholder1.cloneNode(true));
+            
+            const fileInputWrapper1 = document.createElement('div');
+            fileInputWrapper1.className = 'file-input-wrapper';
+            
+            const input1 = document.createElement('input');
+            input1.type = 'file';
+            input1.id = 'image1';
+            input1.accept = 'image/*';
+            input1.addEventListener('change', async () => {
+                if (input1.files.length > 0) {
+                    image1 = await loadImage(input1.files[0], dropArea1, placeholder1);
+                }
+            });
+            
+            const button1 = document.createElement('div');
+            button1.className = 'merger-button';
+            button1.textContent = 'Choose First Image';
+            
+            fileInputWrapper1.appendChild(input1);
+            fileInputWrapper1.appendChild(button1);
+            dropArea1.appendChild(fileInputWrapper1);
+            
+            // Do the same for drop area 2
+            while (dropArea2.firstChild) {
+                dropArea2.removeChild(dropArea2.firstChild);
+            }
+            dropArea2.appendChild(placeholder2.cloneNode(true));
+            
+            const fileInputWrapper2 = document.createElement('div');
+            fileInputWrapper2.className = 'file-input-wrapper';
+            
+            const input2 = document.createElement('input');
+            input2.type = 'file';
+            input2.id = 'image2';
+            input2.accept = 'image/*';
+            input2.addEventListener('change', async () => {
+                if (input2.files.length > 0) {
+                    image2 = await loadImage(input2.files[0], dropArea2, placeholder2);
+                }
+            });
+            
+            const button2 = document.createElement('div');
+            button2.className = 'merger-button';
+            button2.textContent = 'Choose Second Image';
+            
+            fileInputWrapper2.appendChild(input2);
+            fileInputWrapper2.appendChild(button2);
+            dropArea2.appendChild(fileInputWrapper2);
+            
+            // Clear canvas and download link
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            canvas.style.display = 'none';
+            downloadLink.style.display = 'none';
+        });
+
+        // Image Thumbnail JavaScript
+        let allFiles = []; // Store all files for filtering
+        let currentFilter = null; // Store current filter state
+        let folderPath = ""; // Store the folder path for display
+        let lastFolderName = ""; // Store the last folder name
+        
+        // Load last folder name from localStorage
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedFolder = localStorage.getItem('lastFolder');
+            if (savedFolder) {
+                lastFolderName = savedFolder;
+                document.getElementById('hintFolderName').textContent = lastFolderName;
+            }
+        });
+        
+        function showPopup(msg) {
+            let popup = document.createElement('div');
+            popup.className = 'popup';
+            popup.innerText = msg;
+            document.body.appendChild(popup);
+            setTimeout(() => {
+                popup.style.opacity = '0';
+                setTimeout(() => document.body.removeChild(popup), 400);
+            }, 1200);
+        }
+
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function displayImages(files) {
+            const imageGrid = document.getElementById('imageGrid');
+            imageGrid.innerHTML = '';
+            
+            if (files.length === 0) {
+                showPopup("No images found for the selected date!");
+                return;
+            }
+            
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = evt => {
+                    const img = document.createElement('img');
+                    img.src = evt.target.result;
+                    img.classList.add('thumb');
+                    img.draggable = true;
+                    img.file = file; // Store file reference
+                    img.dataset.fileName = file.name;
+
+                    // Drag start event
+                    img.addEventListener('dragstart', (e) => {
+                        e.dataTransfer.setData('text/plain', file.name);
+                        e.dataTransfer.setData('DownloadURL', `${file.type}:${file.name}:${img.src}`);
+                        img.classList.add('dragging');
+                        
+                        // Copy filename to clipboard
+                        navigator.clipboard.writeText(file.name).then(() => {
+                            showPopup('Copied file name: ' + file.name);
+                        });
+                    });
+
+                    // Drag end event
+                    img.addEventListener('dragend', () => {
+                        img.classList.remove('dragging');
+                    });
+
+                    imageGrid.appendChild(img);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function selectFolder() {
+            // If we have a last folder name, show the hint
+            if (lastFolderName) {
+                document.getElementById('refreshHint').classList.add('show');
+                setTimeout(() => {
+                    document.getElementById('refreshHint').classList.remove('show');
+                }, 3000);
+            }
+            document.getElementById('folderInput').click();
+        }
+
+        function filterImagesByDate() {
+            const dateFilter = document.getElementById('dateFilter').value;
+            const dateInfo = document.getElementById('dateInfo');
+            
+            if (!dateFilter) {
+                showPopup("Please select a date first!");
+                return;
+            }
+            
+            currentFilter = dateFilter;
+            
+            const filteredFiles = allFiles.filter(file => {
+                const fileDate = new Date(file.lastModified);
+                return formatDate(fileDate) === dateFilter;
+            });
+            
+            dateInfo.textContent = `Showing ${filteredFiles.length} images modified on ${dateFilter}`;
+            displayImages(filteredFiles);
+        }
+
+        function clearFilter() {
+            const dateInfo = document.getElementById('dateInfo');
+            dateInfo.textContent = "";
+            currentFilter = null;
+            displayImages(allFiles);
+        }
+
+        // DOM elements
+        const folderInput = document.getElementById('folderInput');
+        const selectFolderBtn = document.getElementById('selectFolderBtn');
+        const dateFilter = document.getElementById('dateFilter');
+        const applyFilter = document.getElementById('applyFilter');
+        const clearFilterBtn = document.getElementById('clearFilter');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const imageGrid = document.getElementById('imageGrid');
+        const folderInfo = document.getElementById('folderInfo');
+        
+        // Event listeners
+        selectFolderBtn.addEventListener('click', selectFolder);
+        refreshBtn.addEventListener('click', selectFolder);
+        
+        folderInput.addEventListener('change', e => {
+            // Get the folder path from the first file
+            if (e.target.files.length > 0) {
+                const firstFile = e.target.files[0];
+                const pathParts = firstFile.webkitRelativePath.split('/');
+                folderPath = pathParts[0];
+                folderInfo.textContent = `Folder: ${folderPath}`;
+                
+                // Save folder name to localStorage
+                localStorage.setItem('lastFolder', folderPath);
+                lastFolderName = folderPath;
+                document.getElementById('hintFolderName').textContent = lastFolderName;
+            }
+            
+            allFiles = Array.from(e.target.files).filter(file =>
+                /\.(jpg|jpeg|png|gif)$/i.test(file.name)
+            );
+            
+            if (allFiles.length === 0) {
+                alert("No images found in the selected directory!");
+                return;
+            }
+            
+            // Enable refresh button
+            refreshBtn.disabled = false;
+            
+            // Set the date filter to today by default if not set
+            if (!dateFilter.value) {
+                const today = new Date();
+                dateFilter.value = formatDate(today);
+            }
+            
+            // Apply current filter or show all
+            if (currentFilter) {
+                filterImagesByDate();
+            } else {
+                displayImages(allFiles);
+            }
+        });
+        
+        applyFilter.addEventListener('click', filterImagesByDate);
+        clearFilterBtn.addEventListener('click', clearFilter);
+        
+        // Automatically apply filter when date changes
+        dateFilter.addEventListener('change', () => {
+            if (dateFilter.value) {
+                filterImagesByDate();
+            }
+        });
+
+        // Prevent default drag behaviors
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+    </script>
+</body>
+</html>
